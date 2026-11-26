@@ -228,6 +228,107 @@ def lifecycle():
     d.add(String(3 * (bw + gap) + bw / 2, 17, "Annulée (cancelled)", fontName="UI-B", fontSize=7.8, fillColor=S500, textAnchor="middle"))
     return d
 
+def er_diagram():
+    BW, CG = 108, 10
+    COL = [0, BW + CG, 2 * (BW + CG), 3 * (BW + CG)]  # [0, 118, 236, 354]
+    HDR_H, AR_H, PAD = 13, 9, 3
+    bh = lambda n: HDR_H + n * AR_H + PAD
+    H = 316
+
+    d = Drawing(W, H)
+
+    # (name, col_index, y_bottom, [attrs])
+    ents = [
+        ("profiles",             0, 245, ["id PK", "full_name", "phone", "role"]),
+        ("fcm_tokens",           0, 182, ["id PK", "user_id FK", "token"]),
+        ("restaurants",          1, 245, ["id PK", "owner_id FK", "name"]),
+        ("menu_categories",      1, 190, ["id PK", "restaurant_id FK", "name"]),
+        ("menu_items",           1, 130, ["id PK", "restaurant_id FK", "category_id FK"]),
+        ("menu_option_groups",   1,  70, ["id PK", "menu_item_id FK", "kind"]),
+        ("menu_options",         1,   5, ["id PK", "group_id FK", "price_cents"]),
+        ("driver_profiles",      2, 258, ["id PK,FK", "vehicle_type", "is_online"]),
+        ("orders",               2, 185, ["id PK", "client_id FK", "restaurant_id FK", "driver_id FK", "status"]),
+        ("order_items",          2, 118, ["id PK", "order_id FK", "menu_item_id FK"]),
+        ("order_item_options",   2,  55, ["id PK", "order_item_id FK", "mode"]),
+        ("client_addresses",     3, 258, ["id PK", "client_id FK", "address_line"]),
+        ("order_status_history", 3, 118, ["id PK", "order_id FK", "status"]),
+        ("reviews",              3,  55, ["id PK", "order_id FK", "client_id FK"]),
+    ]
+
+    pos = {name: (COL[c], yb, bh(len(a))) for name, c, yb, a in ents}
+
+    def _cx(n): xl, yb, h = pos[n]; return xl + BW / 2
+    def _cy(n): xl, yb, h = pos[n]; return yb + h / 2
+    def _top(n): xl, yb, h = pos[n]; return yb + h
+    def _bot(n): xl, yb, h = pos[n]; return yb
+    def _lft(n): xl, yb, h = pos[n]; return xl
+    def _rgt(n): xl, yb, h = pos[n]; return xl + BW
+
+    LC = colors.HexColor("#CBD5E1")
+
+    def seg(x1, y1, x2, y2):
+        d.add(Line(x1, y1, x2, y2, strokeColor=LC, strokeWidth=0.9))
+
+    def vlink(a, b):
+        seg(_cx(a), _bot(a), _cx(b), _top(b))
+
+    def llink(a, b):
+        gx = (_rgt(a) + _lft(b)) / 2
+        seg(_rgt(a), _cy(a), gx, _cy(a))
+        seg(gx, _cy(a), gx, _cy(b))
+        seg(gx, _cy(b), _lft(b), _cy(b))
+
+    def rllink(a, b):
+        gx = (_lft(a) + _rgt(b)) / 2
+        seg(_lft(a), _cy(a), gx, _cy(a))
+        seg(gx, _cy(a), gx, _cy(b))
+        seg(gx, _cy(b), _rgt(b), _cy(b))
+
+    # Relations
+    vlink("profiles", "fcm_tokens")
+    seg(_rgt("profiles"), _cy("profiles"), _lft("restaurants"), _cy("restaurants"))
+    vlink("restaurants", "menu_categories")
+    vlink("menu_categories", "menu_items")
+    vlink("menu_items", "menu_option_groups")
+    vlink("menu_option_groups", "menu_options")
+    vlink("driver_profiles", "orders")
+    vlink("orders", "order_items")
+    vlink("order_items", "order_item_options")
+    vlink("order_status_history", "reviews")
+    llink("menu_items", "order_items")
+    llink("orders", "order_status_history")
+    llink("restaurants", "orders")
+    rllink("client_addresses", "orders")
+
+    # Boxes (drawn on top of relation lines)
+    for name, col, yb, attrs in ents:
+        xl = COL[col]
+        h = bh(len(attrs))
+        hdr_y = yb + h - HDR_H
+        # Full box
+        d.add(Rect(xl, yb, BW, h, rx=4, ry=4, fillColor=BRAND100, strokeColor=S200, strokeWidth=0.7))
+        # White body
+        body_h = hdr_y - yb
+        if body_h > 1:
+            d.add(Rect(xl + 1, yb + 1, BW - 2, body_h - 1, fillColor=WHITE, strokeColor=None))
+        # Header separator
+        d.add(Line(xl, hdr_y, xl + BW, hdr_y, strokeColor=BRAND, strokeWidth=0.5))
+        # Table name
+        d.add(String(xl + BW / 2, hdr_y + 3, name,
+                     fontName="UI-B", fontSize=7.5, fillColor=BRAND, textAnchor="middle"))
+        # Attributes
+        for i, attr in enumerate(attrs):
+            ya = yb + h - HDR_H - (i + 1) * AR_H + 2
+            is_pk = "PK" in attr
+            is_fk = "FK" in attr and not is_pk
+            d.add(String(xl + 5, ya, attr,
+                         fontName="UI-B" if is_pk else "UI",
+                         fontSize=6.8,
+                         fillColor=S900 if is_pk else (BLUE if is_fk else S500),
+                         textAnchor="start"))
+    return d
+
+
 def swatches():
     items = [("#EA580C", "Orange Foodivo", "brand-600"), ("#F97316", "Orange vif", "brand-500"), ("#FFF7ED", "Crème", "brand-50"),
              ("#F43F5E", "Rose", "rose-500"), ("#E11D48", "Rose promo", "rose-600"), ("#F59E0B", "Ambre", "amber-500"),
@@ -535,6 +636,8 @@ S.append(table([["Dossier", "Contenu"],
 # ======================= 8. Données =======================
 S += h1("Modèle de données")
 S.append(P("Base PostgreSQL hébergée par Supabase. Toutes les tables métiers sont protégées par RLS."))
+S.append(er_diagram())
+S.append(Spacer(1, 10))
 S.append(table([["Table", "Champs principaux", "Usage"],
                 ["profiles", "id, role, full_name, phone, avatar_url", "Compte et rôle de chaque utilisateur"],
                 ["restaurants", "owner_id, name, cuisine_type, address, phone, logo_url, cover_image_url, is_open, is_approved, avg_prep_time_minutes", "Fiche restaurant"],

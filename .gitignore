@@ -1,6 +1,8 @@
 # Secrets — never commit
 web/.env.local
 web/.env*.local
+mobile/android/app/google-services.json
+mobile/ios/Runner/GoogleService-Info.plist
 
 # Next.js build output
 web/.next/
@@ -17,3 +19,5 @@ web/tsconfig.tsbuildinfo
 mobile/build/
 mobile/.dart_tool/
 mobile/.flutter-plugins-dependencies
+
+google-services.json
