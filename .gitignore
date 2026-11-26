@@ -21,3 +21,11 @@ mobile/.dart_tool/
 mobile/.flutter-plugins-dependencies
 
 google-services.json
+
+.env
+.env.*
+!.env.example
+
+**/.env
+**/.env.*
+!**/.env.example
